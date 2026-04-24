@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluador de Utilidad Comunitaria</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f0d;
+    --surface: #161714;
+    --surface2: #1e1f1c;
+    --border: #2e2f2b;
+    --accent: #c8f060;
+    --accent2: #7ef4b4;
+    --accent3: #f0c060;
+    --text: #f0efe8;
+    --muted: #7a7b74;
+    --danger: #f06060;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,240,96,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,240,96,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    min-height: 100vh;
+  }
+
+  /* LEFT PANEL */
+  .left {
+    padding: 48px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .app-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .app-title em {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .app-sub {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* CRITERION CARD */
+  .criterion {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .criterion *{
+    position: relative;
+    z-index: 2;
+  }
+
+  .criterion::before {
+    content: attr(data-num);
+    font-family: 'DM Serif Display', serif;
+    font-size: 80px;
+    color: var(--border);
+    position: absolute;
+    top: -10px;
+    right: 16px;
+    line-height: 1;
+    pointer-events: none;
+    transition: color 0.3s;
+    opacity: 0.4;
+  }
+
+  .criterion:focus-within {
+    border-color: var(--accent);
+  }
+
+  .criterion:focus-within::before {
+    color: rgba(200,240,96,0.08);
+  }
+
+  .crit-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .crit-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .crit-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .crit-badge {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(200,240,96,0.08);
+    border: 1px solid rgba(200,240,96,0.2);
+    border-radius: 4px;
+    padding: 3px 10px;
+  }
+
+  /* Slider */
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .slider-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    min-width: 52px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.25);
+  }
+
+  .slider-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* Pop inputs */
+  .pop-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .pop-row label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    min-width: 130px;
+  }
+
+  input[type=number] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 7px 12px;
+    width: 140px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type=number]:focus {
+    border-color: var(--accent);
+  }
+
+  .pct-display {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--accent2);
+    margin: 8px 0 4px;
+  }
+
+  /* Maslow pills */
+  .maslow-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .maslow-btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+
+  .maslow-btn:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  .maslow-btn.sel {
+    background: rgba(200,240,96,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .maslow-tier {
+    display: block;
+    font-size: 9px;
+    opacity: 0.6;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  /* Textarea */
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 10px 12px;
+    resize: vertical;
+    min-height: 60px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-color: rgba(200,240,96,0.4); }
+  textarea::placeholder { color: var(--muted); }
+
+  /* RIGHT PANEL */
+  .right {
+    background: var(--surface);
+    padding: 48px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .right::-webkit-scrollbar {
+    width: 0;
+  }
+
+  .right-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 0;
+    letter-spacing: -0.2px;
+  }
+
+  .right-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .config-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .config-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,240,96,0.08);
+  }
+
+  /* Score display */
+  .score-ring {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 32px;
+  }
+
+  .score-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 88px;
+    line-height: 1;
+    color: var(--accent);
+    letter-spacing: -4px;
+    transition: color 0.4s;
+  }
+
+  .score-over {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .score-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 10px;
+    transition: color 0.4s;
+  }
+
+  /* Progress bar */
+  .prog-track {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .prog-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.4s;
+    width: 0%;
+  }
+
+  /* Breakdown */
+  .breakdown-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .b-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .b-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .b-name {
+    font-size: 12px;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .b-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .b-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    margin-top: -6px;
+    margin-left: 16px;
+  }
+
+  .b-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+
+  /* Weights section */
+  .weights-section {
+    margin-top: auto;
+    padding-top: 0;
+    border-top: 1px solid transparent;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.25s ease, padding-top 0.25s ease, border-color 0.25s ease;
+  }
+
+  .weights-section.open {
+    padding-top: 24px;
+    border-top-color: var(--border);
+    max-height: 460px;
+    opacity: 1;
+  }
+
+  .w-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .w-sum-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .w-sum-chip.ok { border-color: rgba(200,240,96,0.4); color: var(--accent); }
+  .w-sum-chip.warn { border-color: rgba(240,96,96,0.4); color: var(--danger); }
+
+  .w-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .w-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .w-label {
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .w-input {
+    width: 52px;
+    padding: 4px 8px;
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .w-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 14px;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  /* color accents per criterion */
+  .c1 { background: rgba(200,240,96,0.12); color: var(--accent); }
+  .c2 { background: rgba(126,244,180,0.12); color: var(--accent2); }
+  .c3 { background: rgba(240,192,96,0.12); color: var(--accent3); }
+  .c4 { background: rgba(200,140,255,0.12); color: #c88cff; }
+  .c5 { background: rgba(96,200,255,0.12); color: #60c8ff; }
+
+  /* responsive */
+  @media(max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .right { position: static; height: auto; }
+    .left { padding: 24px; }
+    .right { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- LEFT -->
+  <div class="left">
+    <div class="app-header">
+      <div>
+        <div class="app-title">Evaluador de<br><em>utilidad comunitaria</em></div>
+        <div class="app-sub">Software para la comunidad · Medellín</div>
+      </div>
+      <span class="chip">v1.0</span>
+    </div>
+
+    <!-- 1. Replicabilidad -->
+    <div class="criterion" data-num="01">
+      <div class="crit-header">
+        <div class="crit-icon c1">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h3m9 0h-3m-6-3 3-3 3 3M5 11l3 3 3-3"/></svg>
+        </div>
+        <span class="crit-name">Replicabilidad</span>
+        <span class="crit-badge" id="b1">5.0 / 10</span>
+      </div>
+      <div class="slider-wrap">
+        <span class="slider-label">Puntaje</span>
+        <input type="range" min="1" max="10" step="1" value="5" id="rep" oninput="upd()">
+        <span class="slider-val" id="rep-v">5.0</span>
+      </div>
+      <div class="section-label">Justificación</div>
+      <textarea placeholder="¿Por qué este puntaje? ¿Cuán fácil es replicar este software en otros contextos?"></textarea>
+    </div>
+
+    <!-- 2. Eficiencia -->
+    <div class="criterion" data-num="02">
+      <div class="crit-header">
+        <div class="crit-icon c2">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v4l2.5 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z"/></svg>
+        </div>
+        <span class="crit-name">Eficiencia</span>
+        <span class="crit-badge" id="b2" style="color:#7ef4b4;background:rgba(126,244,180,0.08);border-color:rgba(126,244,180,0.2)">5.0 / 10</span>
+      </div>
+      <div class="slider-wrap">
+        <span class="slider-label">Puntaje</span>
+        <input type="range" min="1" max="10" step="1" value="5" id="efi" oninput="upd()">
+        <span class="slider-val" id="efi-v" style="color:#7ef4b4">5.0</span>
+      </div>
+      <div class="section-label">Justificación</div>
+      <textarea placeholder="¿Cuántos problemas resuelve dado el esfuerzo y recursos que requiere?"></textarea>
+    </div>
+
+    <!-- 3. Impacto -->
+    <div class="criterion" data-num="03">
+      <div class="crit-header">
+        <div class="crit-icon c3">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>
+        </div>
+        <span class="crit-name">Cantidad de impacto</span>
+        <span class="crit-badge" id="b3" style="color:#f0c060;background:rgba(240,192,96,0.08);border-color:rgba(240,192,96,0.2)">0.0%</span>
+      </div>
+      <div class="pop-row">
+        <label>Población total</label>
+        <input type="number" id="pop-t" value="100000" min="1" oninput="upd()">
+      </div>
+      <div class="pop-row">
+        <label>Población alcanzada</label>
+        <input type="number" id="pop-r" value="10000" min="0" oninput="upd()">
+      </div>
+      <div class="pct-display" id="pct-disp">10.0%</div>
+      <div class="section-label">Justificación</div>
+      <textarea placeholder="¿Cómo se estimó el alcance? ¿Qué criterios se usaron para definir la población alcanzada?"></textarea>
+    </div>
+
+    <!-- 4. Maslow -->
+    <div class="criterion" data-num="04">
+      <div class="crit-header">
+        <div class="crit-icon c4">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2 2 13h12L8 2z"/><path d="M8 6v4"/></svg>
+        </div>
+        <span class="crit-name">Tipo de necesidad</span>
+        <span class="crit-badge" id="b4" style="color:#c88cff;background:rgba(200,140,255,0.08);border-color:rgba(200,140,255,0.2)">Fisiológicas</span>
+      </div>
+      <div class="maslow-grid">
+        <button type="button" class="maslow-btn sel" data-val="10" onclick="selM(this)">
+          Fisiológicas <span class="maslow-tier">nivel 1 · urgencia máxima</span>
+        </button>
+        <button type="button" class="maslow-btn" data-val="8" onclick="selM(this)">
+          Seguridad <span class="maslow-tier">nivel 2 · alta urgencia</span>
+        </button>
+        <button type="button" class="maslow-btn" data-val="6" onclick="selM(this)">
+          Pertenencia <span class="maslow-tier">nivel 3 · urgencia media</span>
+        </button>
+        <button type="button" class="maslow-btn" data-val="4" onclick="selM(this)">
+          Estima <span class="maslow-tier">nivel 4 · urgencia moderada</span>
+        </button>
+        <button type="button" class="maslow-btn" data-val="2" onclick="selM(this)">
+          Autorrealización <span class="maslow-tier">nivel 5 · aspiracional</span>
+        </button>
+      </div>
+      <div class="section-label">Justificación</div>
+      <textarea placeholder="¿Qué necesidad de la pirámide de Maslow aborda este software? ¿Por qué es este nivel?"></textarea>
+    </div>
+
+    <!-- 5. Escalabilidad -->
+    <div class="criterion" data-num="05">
+      <div class="crit-header">
+        <div class="crit-icon c5">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12 12 4m0 0H7m5 0v5"/></svg>
+        </div>
+        <span class="crit-name">Fácil escalabilidad</span>
+        <span class="crit-badge" id="b5" style="color:#60c8ff;background:rgba(96,200,255,0.08);border-color:rgba(96,200,255,0.2)">5.0 / 10</span>
+      </div>
+      <div class="slider-wrap">
+        <span class="slider-label">Puntaje</span>
+        <input type="range" min="1" max="10" step="1" value="5" id="esc" oninput="upd()">
+        <span class="slider-val" id="esc-v" style="color:#60c8ff">5.0</span>
+      </div>
+      <div class="section-label">Justificación</div>
+      <textarea placeholder="¿Qué tan fácil es hacer crecer el sistema para ayudar a más personas de la comunidad?"></textarea>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="right-head">
+      <div class="right-title">Resultado</div>
+      <button type="button" class="config-btn" id="cfg-btn" onclick="toggleConfig()">Configurar ponderados</button>
+    </div>
+
+    <div class="score-ring">
+      <div class="score-number" id="score-num">—</div>
+      <div class="score-over">sobre 10</div>
+      <div class="score-label" id="score-lbl" style="color:var(--muted)">Pendiente de cálculo</div>
+    </div>
+
+    <div class="prog-track">
+      <div class="prog-fill" id="prog-fill"></div>
+    </div>
+
+    <div class="breakdown-title">Desglose por criterio</div>
+
+    <div class="b-row"><div class="b-dot" id="d1" style="background:var(--accent)"></div><span class="b-name">Replicabilidad</span><span class="b-val" id="bv1">—</span></div>
+    <div class="b-bar"><div class="b-bar-fill" id="bb1" style="background:var(--accent);width:0%"></div></div>
+
+    <div class="b-row"><div class="b-dot" style="background:#7ef4b4"></div><span class="b-name">Eficiencia</span><span class="b-val" id="bv2">—</span></div>
+    <div class="b-bar"><div class="b-bar-fill" id="bb2" style="background:#7ef4b4;width:0%"></div></div>
+
+    <div class="b-row"><div class="b-dot" style="background:#f0c060"></div><span class="b-name">Impacto</span><span class="b-val" id="bv3">—</span></div>
+    <div class="b-bar"><div class="b-bar-fill" id="bb3" style="background:#f0c060;width:0%"></div></div>
+
+    <div class="b-row"><div class="b-dot" style="background:#c88cff"></div><span class="b-name">Tipo de necesidad</span><span class="b-val" id="bv4">—</span></div>
+    <div class="b-bar"><div class="b-bar-fill" id="bb4" style="background:#c88cff;width:0%"></div></div>
+
+    <div class="b-row"><div class="b-dot" style="background:#60c8ff"></div><span class="b-name">Escalabilidad</span><span class="b-val" id="bv5">—</span></div>
+    <div class="b-bar"><div class="b-bar-fill" id="bb5" style="background:#60c8ff;width:0%"></div></div>
+
+    <div class="weights-section" id="weights-section">
+      <div class="w-title">
+        Ponderados
+        <span class="w-sum-chip" id="w-chip">100%</span>
+      </div>
+
+      <div class="w-row">
+        <div class="w-dot" style="background:var(--accent)"></div>
+        <span class="w-label">Replicabilidad</span>
+        <input type="number" class="w-input" id="w1" value="20" min="0" max="100" oninput="upd()">
+        <span class="w-pct">%</span>
+      </div>
+      <div class="w-row">
+        <div class="w-dot" style="background:#7ef4b4"></div>
+        <span class="w-label">Eficiencia</span>
+        <input type="number" class="w-input" id="w2" value="20" min="0" max="100" oninput="upd()">
+        <span class="w-pct">%</span>
+      </div>
+      <div class="w-row">
+        <div class="w-dot" style="background:#f0c060"></div>
+        <span class="w-label">Impacto</span>
+        <input type="number" class="w-input" id="w3" value="20" min="0" max="100" oninput="upd()">
+        <span class="w-pct">%</span>
+      </div>
+      <div class="w-row">
+        <div class="w-dot" style="background:#c88cff"></div>
+        <span class="w-label">Tipo de necesidad</span>
+        <input type="number" class="w-input" id="w4" value="20" min="0" max="100" oninput="upd()">
+        <span class="w-pct">%</span>
+      </div>
+      <div class="w-row">
+        <div class="w-dot" style="background:#60c8ff"></div>
+        <span class="w-label">Escalabilidad</span>
+        <input type="number" class="w-input" id="w5" value="20" min="0" max="100" oninput="upd()">
+        <span class="w-pct">%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let maslowVal = 10;
+let maslowLabel = 'Fisiológicas';
+const WEIGHTS_STORAGE_KEY = 'utility-evaluator-weights-v1';
+
+function clamp(v, min, max) {
+  return Math.min(max, Math.max(min, v));
+}
+
+function selM(btn) {
+  document.querySelectorAll('.maslow-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  maslowVal = parseFloat(btn.dataset.val);
+  maslowLabel = btn.textContent.split('\n')[0].trim();
+  document.getElementById('b4').textContent = maslowLabel;
+  upd();
+}
+
+function g(id) { return document.getElementById(id); }
+
+function getWeights() {
+  return ['w1', 'w2', 'w3', 'w4', 'w5'].map(id => {
+    let value = clamp(parseFloat(g(id).value) || 0, 0, 100);
+    g(id).value = value;
+    return value;
+  });
+}
+
+function saveWeights(weights) {
+  localStorage.setItem(WEIGHTS_STORAGE_KEY, JSON.stringify(weights));
+}
+
+function loadWeights() {
+  let raw = localStorage.getItem(WEIGHTS_STORAGE_KEY);
+  if (!raw) return;
+
+  try {
+    let parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length !== 5) return;
+
+    parsed.forEach((value, index) => {
+      let safeValue = clamp(parseFloat(value) || 0, 0, 100);
+      g('w' + (index + 1)).value = safeValue;
+    });
+  } catch (error) {
+    console.warn('Could not load saved weights from Local Storage', error);
+  }
+}
+
+function toggleConfig() {
+  let section = g('weights-section');
+  let button = g('cfg-btn');
+  let open = section.classList.toggle('open');
+  button.textContent = open ? 'Cerrar configuración' : 'Configurar ponderados';
+}
+
+function upd() {
+  let rep = parseFloat(g('rep').value);
+  let efi = parseFloat(g('efi').value);
+  let esc = parseFloat(g('esc').value);
+
+  g('rep-v').textContent = rep.toFixed(1);
+  g('efi-v').textContent = efi.toFixed(1);
+  g('esc-v').textContent = esc.toFixed(1);
+  g('b1').textContent = rep.toFixed(1) + ' / 10';
+  g('b2').textContent = efi.toFixed(1) + ' / 10';
+  g('b5').textContent = esc.toFixed(1) + ' / 10';
+
+  let total = parseFloat(g('pop-t').value) || 1;
+  let reach = Math.min(parseFloat(g('pop-r').value) || 0, total);
+  let pct = (reach / total) * 100;
+  g('pct-disp').textContent = pct.toFixed(1) + '%';
+  g('b3').textContent = pct.toFixed(1) + '%';
+
+  let weightValues = getWeights();
+  let ws = weightValues.reduce((a, value) => a + value, 0);
+  let chip = g('w-chip');
+  chip.textContent = Math.round(ws) + '%';
+  chip.className = 'w-sum-chip ' + (Math.abs(ws - 100) < 0.5 ? 'ok' : 'warn');
+
+  saveWeights(weightValues);
+  calcular(weightValues);
+}
+
+function calcular(weightValues) {
+  let normalizedWeights = Array.isArray(weightValues) ? weightValues : getWeights();
+  let ws = normalizedWeights.reduce((a, value) => a + value, 0);
+  normalizedWeights = ws > 0 ? normalizedWeights.map(value => value / ws) : [0, 0, 0, 0, 0];
+
+  let rep = parseFloat(g('rep').value);
+  let efi = parseFloat(g('efi').value);
+  let esc = parseFloat(g('esc').value);
+  let total = parseFloat(g('pop-t').value) || 1;
+  let reach = Math.min(parseFloat(g('pop-r').value) || 0, total);
+  let imp = (reach / total) * 10;
+  let mas = maslowVal;
+
+  let scores = [rep, efi, imp, mas, esc];
+  let final = scores.reduce((a, s, i) => a + s * normalizedWeights[i], 0);
+  final = Math.min(10, Math.max(0, final));
+
+  let color = final >= 7 ? '#c8f060' : final >= 4 ? '#f0c060' : '#f06060';
+  let desc = final >= 8 ? 'Impacto excelente' : final >= 6 ? 'Buen impacto comunitario' : final >= 4 ? 'Impacto moderado' : final >= 2 ? 'Impacto bajo' : 'Impacto muy bajo';
+  let validWeights = Math.abs(ws - 100) < 0.5;
+
+  g('score-num').textContent = final.toFixed(2);
+  g('score-num').style.color = color;
+  g('score-lbl').textContent = validWeights ? desc : 'Ponderados en ' + ws.toFixed(1) + '% (ajusta a 100%)';
+  g('score-lbl').style.color = validWeights ? color : 'var(--danger)';
+  g('prog-fill').style.width = (final * 10) + '%';
+  g('prog-fill').style.background = color;
+
+  let labels = ['bv1','bv2','bv3','bv4','bv5'];
+  let bars = ['bb1','bb2','bb3','bb4','bb5'];
+  let formatted = [rep.toFixed(1), efi.toFixed(1), imp.toFixed(2), mas.toFixed(1), esc.toFixed(1)];
+  scores.forEach((s, i) => {
+    g(labels[i]).textContent = formatted[i];
+    g(bars[i]).style.width = (s * 10) + '%';
+  });
+}
+
+loadWeights();
+upd();
+</script>
+</body>
+</html>
