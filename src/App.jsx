@@ -33,7 +33,11 @@ function App() {
   const [scalability, setScalability] = useState(5);
   const [populationTotal, setPopulationTotal] = useState(100000);
   const [populationReached, setPopulationReached] = useState(10000);
-  const [selectedMaslow, setSelectedMaslow] = useState(MASLOW_OPTIONS[0]);
+  const [selectedMaslow, setSelectedMaslow] = useState({
+    ...MASLOW_OPTIONS[0],
+    tierCount: 1,
+    calculatedValue: MASLOW_OPTIONS[0].value * 1
+  });
   const [weights, setWeights] = useLocalStorageState(WEIGHTS_STORAGE_KEY, DEFAULT_WEIGHTS, {
     sanitize: sanitizeWeights
   });
@@ -49,6 +53,8 @@ function App() {
   );
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [tariffMin, setTariffMin] = useLocalStorageState('tariffMin', 3);
+  const [tariffMax, setTariffMax] = useLocalStorageState('tariffMax', 6);
 
   const {
     impactPercent,
@@ -65,13 +71,21 @@ function App() {
     scalability,
     populationTotal,
     populationReached,
-    selectedMaslowValue: selectedMaslow.value,
+    selectedMaslowValue: selectedMaslow.calculatedValue,
     weights
   });
 
   const weightsDisclaimer = useMemo(() => {
     return buildWeightsDisclaimer(weights);
   }, [weights]);
+
+  const calculateTariff = (score, scoreMin, scoreMax, tariffMin, tariffMax) => {
+    return tariffMax - ((score - scoreMin) * (tariffMax - tariffMin)) / (scoreMax - scoreMin);
+  };
+
+  const tariff = useMemo(() => {
+    return calculateTariff(finalScore, 1, 10, tariffMin, tariffMax).toFixed(2);
+  }, [finalScore, tariffMin, tariffMax]);
 
   const criteriaItems = useMemo(() => {
     return [
@@ -91,7 +105,7 @@ function App() {
         label: CRITERIA_LABELS[2],
         score: scores[2],
         color: CRITERIA_COLORS[2],
-        description: `${justifications.maslow} Seleccion actual: ${selectedMaslow.label}`
+        description: `${justifications.maslow} Seleccion actual: ${selectedMaslow.label} `
       },
       {
         label: CRITERIA_LABELS[3],
@@ -133,7 +147,8 @@ function App() {
         finalScore,
         scoreLabel,
         criteriaItems,
-        weightsDisclaimer
+        weightsDisclaimer,
+        tariff
       });
     } finally {
       setIsExportingPdf(false);
@@ -237,6 +252,11 @@ function App() {
         onExportPdf={handleExportPdf}
         isExportingPdf={isExportingPdf}
         weightsDisclaimer={weightsDisclaimer}
+        tariff={tariff}
+        tariffMin={tariffMin}
+        tariffMax={tariffMax}
+        onTariffMinChange={setTariffMin}
+        onTariffMaxChange={setTariffMax}
       />
     </div>
   );

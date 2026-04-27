@@ -18,7 +18,12 @@ export function ResultsSidebar({
   onWeightChange,
   onExportPdf,
   isExportingPdf,
-  weightsDisclaimer
+  weightsDisclaimer,
+  tariff,
+  tariffMin,
+  tariffMax,
+  onTariffMinChange,
+  onTariffMaxChange
 }) {
   return (
     <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto overflow-x-hidden bg-[#161714] p-6 md:p-9 hidden-scrollbar">
@@ -78,6 +83,31 @@ export function ResultsSidebar({
       })}
 
       <p className="mt-3 shrink-0 text-[9px] uppercase tracking-[0.08em] text-[#6a6b66]">Ponderados: {weightsDisclaimer}</p>
+
+      <div className="mt-6">
+        <p className="mb-2 text-[10px] uppercase tracking-[0.1em] text-[#7a7b74]">Tarifa calculada</p>
+        <p className="font-serif-display text-[32px] leading-none tracking-[-1px] text-[#c8f060]">{tariff}</p>
+
+        <div className="mt-4">
+          <label className="block mb-2 text-[10px] uppercase tracking-[0.1em] text-[#7a7b74]">Tarifa mínima</label>
+          <input
+            type="number"
+            value={tariffMin}
+            onChange={(e) => onTariffMinChange(parseFloat(e.target.value))}
+            className="w-full rounded border border-[#2e2f2b] bg-[#1e1f1c] px-3 py-2 text-xs text-[#f0efe8] outline-none focus:border-[#c8f060]"
+          />
+        </div>
+
+        <div className="mt-4">
+          <label className="block mb-2 text-[10px] uppercase tracking-[0.1em] text-[#7a7b74]">Tarifa máxima</label>
+          <input
+            type="number"
+            value={tariffMax}
+            onChange={(e) => onTariffMaxChange(parseFloat(e.target.value))}
+            className="w-full rounded border border-[#2e2f2b] bg-[#1e1f1c] px-3 py-2 text-xs text-[#f0efe8] outline-none focus:border-[#c8f060]"
+          />
+        </div>
+      </div>
 
       <section
         className={`mt-auto border-t transition-all duration-300 ${

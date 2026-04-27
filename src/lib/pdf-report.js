@@ -31,7 +31,8 @@ export function exportDarkPdfReport({
   finalScore,
   scoreLabel,
   criteriaItems,
-  weightsDisclaimer
+  weightsDisclaimer,
+  tariff
 }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -75,6 +76,16 @@ export function exportDarkPdfReport({
   doc.text(scoreLabel, 40, cursorY);
 
   cursorY += 24;
+  // Include calculated tariff if provided
+  if (typeof tariff !== 'undefined') {
+    cursorY += 20;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(30);
+    doc.setTextColor(109, 217, 190);
+    const safeTariff = Number.isFinite(tariff) ? tariff.toFixed(2) : String(tariff);
+    doc.text(`Tarifa calculada:  ${safeTariff} USD`, 40, cursorY);
+    cursorY += 25;
+  }
 
   safeItems.forEach((item, index) => {
     const safeScore = Number.isFinite(item.score) ? item.score : 0;
