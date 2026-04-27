@@ -13,11 +13,11 @@ export const DEFAULT_JUSTIFICATIONS = {
 };
 
 export const MASLOW_OPTIONS = [
-  { value: 10, label: 'Fisiologicas', tier: 'nivel 1 - urgencia maxima' },
-  { value: 8, label: 'Seguridad', tier: 'nivel 2 - alta urgencia' },
-  { value: 6, label: 'Pertenencia', tier: 'nivel 3 - urgencia media' },
-  { value: 4, label: 'Estima', tier: 'nivel 4 - urgencia moderada' },
-  { value: 2, label: 'Autorrealizacion', tier: 'nivel 5 - aspiracional' }
+  { value: 10, label: 'Fisiologicas', tier: 'nivel 1 - urgencia maxima', description: 'Necesidades básicas para la supervivencia humana, como alimentación, agua, refugio y salud. Estas necesidades son fundamentales y deben ser satisfechas antes de que una persona pueda enfocarse en otras áreas de su vida.' },
+  { value: 8, label: 'Seguridad', tier: 'nivel 2 - alta urgencia', description: 'Necesidad de protección, estabilidad y seguridad física y emocional.' },
+  { value: 6, label: 'Pertenencia', tier: 'nivel 3 - urgencia media', description: 'Necesidad de pertenecer a un grupo, tener relaciones sociales y ser aceptado.' },
+  { value: 4, label: 'Estima', tier: 'nivel 4 - urgencia moderada', description: 'Necesidad de respeto, reconocimiento y autoestima.' },
+  { value: 2, label: 'Autorrealizacion', tier: 'nivel 5 - aspiracional', description: 'Necesidad de alcanzar el potencial personal y la realización de uno mismo.' }
 ];
 
 export const CRITERIA_LABELS = [

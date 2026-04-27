@@ -205,7 +205,7 @@ function App() {
         <SliderCriterionCard
           numberLabel="04"
           Icon={TrendingUp}
-          title="Facil escalabilidad"
+          title="Potencial de escalabilidad y crecimiento"
           value={scalability}
           valueColor="#60c8ff"
           iconWrapperClass="flex h-8 w-8 items-center justify-center rounded-lg bg-[#60c8ff1f] text-[#60c8ff]"
@@ -214,7 +214,7 @@ function App() {
           description={justifications.scalability}
           onValueChange={(value) => setScalability(normalizeNumber(value, 1))}
           onDescriptionChange={(value) => updateJustification('scalability', value)}
-          placeholder="Que tan facil es escalar este sistema para ayudar a mas personas?"
+          placeholder="Que tan facil es escalar este sistema para ayudar a mas personas mediante mejoras incrementales o nuevas funcionalidades?"
           textareaFocusClass="focus:border-[#60c8ff66]"
         />
       </section>
