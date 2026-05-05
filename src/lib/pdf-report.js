@@ -71,6 +71,7 @@ export function exportDarkPdfReport({
 
   cursorY += 14;
   doc.setFont('helvetica', 'normal');
+  
   doc.setFontSize(9);
   doc.setTextColor(122, 123, 116);
   doc.text(scoreLabel, 40, cursorY);

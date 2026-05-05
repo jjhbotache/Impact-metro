@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Repeat2, TrendingUp } from 'lucide-react';
 import { ImpactCard } from './components/evaluator/ImpactCard';
 import { MaslowCard } from './components/evaluator/MaslowCard';
@@ -29,15 +29,49 @@ import {
 import { exportDarkPdfReport } from './lib/pdf-report';
 
 function App() {
-  const [replicability, setReplicability] = useState(5);
-  const [scalability, setScalability] = useState(5);
-  const [populationTotal, setPopulationTotal] = useState(100000);
-  const [populationReached, setPopulationReached] = useState(10000);
-  const [selectedMaslow, setSelectedMaslow] = useState({
-    ...MASLOW_OPTIONS[0],
-    tierCount: 1,
-    calculatedValue: MASLOW_OPTIONS[0].value * 1
+  const [replicability, setReplicability] = useLocalStorageState('replicability', 5, {
+    sanitize: (v) => clamp(normalizeNumber(v, 5), 1, 10)
   });
+
+  const [scalability, setScalability] = useLocalStorageState('scalability', 5, {
+    sanitize: (v) => clamp(normalizeNumber(v, 5), 1, 10)
+  });
+
+  const [populationTotal, setPopulationTotal] = useLocalStorageState('populationTotal', 100000, {
+    sanitize: (v) => clamp(normalizeNumber(v, 100000), 1, 999999999)
+  });
+
+  const [populationReached, setPopulationReached] = useLocalStorageState('populationReached', 10000, {
+    sanitize: (v) => clamp(normalizeNumber(v, 0), 0, 999999999)
+  });
+
+  const [selectedMaslow, setSelectedMaslow] = useLocalStorageState(
+    'selectedMaslow',
+    {
+      ...MASLOW_OPTIONS[0],
+      tierCount: 1,
+      calculatedValue: (MASLOW_OPTIONS[0].value - 2) + 1
+    },
+    {
+      sanitize: (candidate) => {
+        if (!candidate || typeof candidate !== 'object') {
+          return {
+            ...MASLOW_OPTIONS[0],
+            tierCount: 1,
+            calculatedValue: (MASLOW_OPTIONS[0].value - 2) + 1
+          };
+        }
+
+        const option = MASLOW_OPTIONS.find((o) => o.label === candidate.label) || MASLOW_OPTIONS[0];
+        const tierCount = clamp(normalizeNumber(candidate.tierCount, 1), 1, 2);
+        return {
+          ...option,
+          tierCount,
+          calculatedValue: (option.value - 2) + tierCount
+        };
+      }
+    }
+  );
   const [weights, setWeights] = useLocalStorageState(WEIGHTS_STORAGE_KEY, DEFAULT_WEIGHTS, {
     sanitize: sanitizeWeights
   });
@@ -86,6 +120,40 @@ function App() {
   const tariff = useMemo(() => {
     return calculateTariff(finalScore, 1, 10, tariffMin, tariffMax).toFixed(2);
   }, [finalScore, tariffMin, tariffMax]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const snapshot = {
+        replicability,
+        scalability,
+        populationTotal,
+        populationReached,
+        selectedMaslow,
+        weights,
+        projectName,
+        justifications,
+        tariffMin,
+        tariffMax
+      };
+
+      window.localStorage.setItem('utility-evaluator-snapshot-v1', JSON.stringify(snapshot));
+    } catch (error) {
+      console.warn('Could not write consolidated snapshot to Local Storage', error);
+    }
+  }, [
+    replicability,
+    scalability,
+    populationTotal,
+    populationReached,
+    selectedMaslow,
+    weights,
+    projectName,
+    justifications,
+    tariffMin,
+    tariffMax
+  ]);
 
   const criteriaItems = useMemo(() => {
     return [

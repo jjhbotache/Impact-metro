@@ -9,7 +9,6 @@ export function MaslowCard({
   description,
   onDescriptionChange
 }) {
-  const [clickCounts, setClickCounts] = useState({});
   const [showHelp, setShowHelp] = useState(false); // Inicializar showHelp
   const [helpOption, setHelpOption] = useState(null);
 
@@ -20,13 +19,12 @@ export function MaslowCard({
   }, {});
 
   const handleOptionClick = (option) => {
-    setClickCounts((prev) => {
-      const newCount = (prev[option.value] || 0) + 1;
-      const tierCount = newCount > 2 ? 1 : newCount; // Ciclo entre 1 y 2 clics
-      const calculatedValue = (option.value - 2) + tierCount ; // Calcula el valor multiplicado por tierCount
-      setSelectedMaslow({ ...option, tierCount, calculatedValue }); // Actualiza con el valor calculado
-      return { ...prev, [option.value]: tierCount };
-    });
+    const isCurrentSelected = selectedMaslow.value === option.value;
+    const currentTier = isCurrentSelected ? (selectedMaslow.tierCount || 1) : 0;
+    const newCount = currentTier + 1;
+    const tierCount = newCount > 2 ? 1 : newCount; // Ciclo entre 1 y 2 clics
+    const calculatedValue = (option.value - 2) + tierCount; // Calcula el valor final (1 a 10)
+    setSelectedMaslow({ ...option, tierCount, calculatedValue }); // Actualiza con el valor calculado
   };
 
   return (
@@ -51,9 +49,8 @@ export function MaslowCard({
 
         <div className="mb-3 flex flex-wrap gap-2">
           {options.map((option) => {
-            const clickCount = clickCounts[option.value] || 0;
-            const tierCount = clickCount > 0 ? clickCount : 1; // Por defecto, tier 1
             const isSelected = selectedMaslow.value === option.value;
+            const tierCount = isSelected ? (selectedMaslow.tierCount || 1) : 1; // Por defecto, tier 1
 
             // Estilos dinámicos según el número de clics
             const buttonClass = `

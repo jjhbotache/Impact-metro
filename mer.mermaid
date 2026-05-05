@@ -1,0 +1,162 @@
+erDiagram
+  %% Entities for WhatsApp broadcast automation platform
+  USERS {
+    int id PK
+    string first_name
+    string last_name
+    date birth_date
+    string gender
+    string email
+    string phone
+    string address
+    string national_id
+    text description
+    int conversation_state_id FK
+    json pending_states
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  CONVERSATION_STATES {
+    int id PK
+    string name
+    text description
+  }
+
+  ADMINISTRATORS {
+    int id PK
+    string email
+    string password_hash
+    string first_name
+    string last_name
+    timestamp last_login
+    string status
+    string role
+    timestamp created_at
+  }
+
+  SCHEDULED_MESSAGES {
+    int id PK
+    timestamp scheduled_at
+    text message_template
+    int created_by FK
+    string status
+    json dynamic_logic
+    timestamp created_at
+  }
+
+  SCHEDULED_MESSAGE_AUDIENCE {
+    int id PK
+    int scheduled_message_id FK
+    int segment_id FK
+    json explicit_user_list
+  }
+
+  SEGMENTS {
+    int id PK
+    string name
+    json filters
+    int created_by FK
+    timestamp created_at
+  }
+
+  USER_SEGMENTS {
+    int id PK
+    int user_id FK
+    int segment_id FK
+    timestamp added_at
+  }
+
+  SURVEYS {
+    int id PK
+    string name
+    int times_executed
+    json structure_json
+    int created_by FK
+    timestamp created_at
+  }
+
+  SURVEY_EXECUTIONS {
+    int id PK
+    int survey_id FK
+    int initiated_by FK
+    timestamp executed_at
+    string status
+    json execution_metadata
+  }
+
+  SURVEY_RESPONSES {
+    int id PK
+    int execution_id FK
+    int user_id FK
+    json answers
+    boolean confirmed
+    timestamp saved_at
+  }
+
+  MESSAGE_QUEUE {
+    int id PK
+    string queue_type
+    json payload
+    string status
+    timestamp scheduled_at
+    int target_user_id FK
+    int related_survey_execution_id FK
+  }
+
+  WHATSAPP_MESSAGES {
+    int id PK
+    string external_id
+    int user_id FK
+    text content
+    string direction
+    string status
+    timestamp received_at
+    timestamp sent_at
+  }
+
+  AI_SESSIONS {
+    int id PK
+    int user_id FK
+    json memory_window
+    json memory_summary
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  AUDIT_LOGS {
+    int id PK
+    int admin_id FK
+    string action
+    json details
+    timestamp created_at
+  }
+
+  MESSAGE_BUFFER {
+    int id PK
+    json batch_payload
+    timestamp created_at
+    string status
+  }
+
+  %% Relationships
+  CONVERSATION_STATES ||--o{ USERS : "state for"
+  ADMINISTRATORS ||--o{ SCHEDULED_MESSAGES : "creates"
+  ADMINISTRATORS ||--o{ SURVEYS : "creates"
+  ADMINISTRATORS ||--o{ SEGMENTS : "defines"
+  ADMINISTRATORS ||--o{ AUDIT_LOGS : "writes"
+  SCHEDULED_MESSAGES ||--o{ SCHEDULED_MESSAGE_AUDIENCE : "has audience"
+  SEGMENTS ||--o{ SCHEDULED_MESSAGE_AUDIENCE : "used by"
+  SCHEDULED_MESSAGES ||--o{ MESSAGE_QUEUE : "enqueues"
+  SURVEYS ||--o{ SURVEY_EXECUTIONS : "runs"
+  SURVEY_EXECUTIONS ||--o{ SURVEY_RESPONSES : "collects"
+  USERS ||--o{ SURVEY_RESPONSES : "provides"
+  USERS ||--o{ WHATSAPP_MESSAGES : "has messages"
+  USERS ||--o{ MESSAGE_QUEUE : "receives queued"
+  USERS ||--o{ USER_SEGMENTS : "assigned"
+  SEGMENTS ||--o{ USER_SEGMENTS : "contains"
+  SCHEDULED_MESSAGE_AUDIENCE }o--o{ USER_SEGMENTS : "maps audience"
+  USERS ||--o{ AI_SESSIONS : "has sessions"
+  MESSAGE_QUEUE ||--o{ MESSAGE_BUFFER : "buffers"
+  ADMINISTRATORS ||--o{ MESSAGE_QUEUE : "schedules"
+  SURVEY_EXECUTIONS ||--o{ MESSAGE_QUEUE : "spawns"
